@@ -1,14 +1,21 @@
 <script>
+  import { onMount, onDestroy } from 'svelte';
   import * as db from '../lib/db.js';
   import ChatWindow from './ChatWindow.svelte';
 
   let { chatId } = $props();
 
-  let partyName = $derived.by(() => {
+  function queryName() {
     return db.q(`[:find ?n . :where [?e "party/chat-id" ${chatId}] [?e "db/name" ?n]]`) || 'User';
-  });
+  }
 
+  let partyName = $state(queryName());
   let avatar = $derived(partyName.slice(0, 2).toUpperCase());
+
+  function onTx() { partyName = queryName(); }
+
+  onMount(() => { partyName = queryName(); db.listen(`phone-${chatId}`, onTx); });
+  onDestroy(() => { db.unlisten(`phone-${chatId}`); });
 </script>
 
 <div class="phone-frame">
@@ -31,13 +38,11 @@
     position: relative;
     width: 390px;
     height: 760px;
-    background: #000;
+    background: var(--phone-frame);
     border-radius: 3rem;
     padding: 3px;
-    box-shadow:
-      0 0 0 1px rgba(255, 255, 255, 0.08),
-      0 25px 60px -12px rgba(0, 0, 0, 0.7),
-      0 0 40px rgba(42, 171, 238, 0.05);
+    box-shadow: var(--phone-shadow);
+    transition: background 0.3s ease, box-shadow 0.3s ease;
   }
 
   .phone-notch {
@@ -47,9 +52,10 @@
     transform: translateX(-50%);
     width: 126px;
     height: 30px;
-    background: #000;
+    background: var(--phone-frame);
     border-radius: 0 0 1.2rem 1.2rem;
     z-index: 20;
+    transition: background 0.3s ease;
   }
 
   .phone-screen {
@@ -60,6 +66,7 @@
     display: flex;
     flex-direction: column;
     background: var(--color-tg-bg);
+    transition: background 0.3s ease;
   }
 
   .tg-header {
@@ -69,6 +76,7 @@
     align-items: center;
     gap: 0.75rem;
     flex-shrink: 0;
+    transition: background 0.3s ease;
   }
 
   .tg-avatar {
@@ -91,21 +99,24 @@
   }
 
   .tg-name {
-    color: var(--color-tg-text);
+    color: var(--header-name);
     font-weight: 600;
     font-size: 15px;
     line-height: 1.2;
+    transition: color 0.3s ease;
   }
 
   .tg-status {
-    color: var(--color-tg-blue);
+    color: var(--header-status);
     font-size: 12px;
     line-height: 1.3;
+    transition: color 0.3s ease;
   }
 
   .tg-dots {
-    color: var(--color-tg-text-dim);
+    color: var(--header-dots);
     font-size: 1.25rem;
     padding: 0.25rem;
+    transition: color 0.3s ease;
   }
 </style>

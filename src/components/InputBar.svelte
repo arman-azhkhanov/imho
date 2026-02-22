@@ -78,6 +78,7 @@
     background: var(--color-tg-dark);
     border-top: 1px solid var(--color-tg-divider);
     flex-shrink: 0;
+    transition: background 0.3s ease, border-color 0.3s ease;
   }
 
   .nav-btn {
@@ -95,11 +96,11 @@
   }
 
   .nav-btn:hover {
-    background: rgba(42, 171, 238, 0.08);
+    background: var(--nav-hover);
   }
 
   .nav-btn:active {
-    background: rgba(42, 171, 238, 0.15);
+    background: var(--nav-active);
   }
 
   .nav-icon {
@@ -109,7 +110,7 @@
 
   .nav-label {
     font-size: 9px;
-    color: rgba(112, 132, 153, 0.5);
+    color: var(--nav-label);
     line-height: 1;
   }
 
@@ -120,6 +121,7 @@
     padding: 0.45rem 0.75rem;
     background: var(--color-tg-input);
     flex-shrink: 0;
+    transition: background 0.3s ease;
   }
 
   .input-indicator {
@@ -142,10 +144,11 @@
     outline: none;
     border: none;
     min-width: 0;
+    transition: color 0.3s ease;
   }
 
   .input-field::placeholder {
-    color: rgba(112, 132, 153, 0.4);
+    color: var(--input-placeholder);
   }
 
   .send-btn {
@@ -168,6 +171,6 @@
   }
 
   .send-btn:hover {
-    color: white;
+    color: var(--send-hover);
   }
 </style>

@@ -16,6 +16,77 @@
   --color-tg-divider: #1D2A3A;
 }
 
+:root {
+  --page-bg: #0a0a0a;
+  --page-text: #ffffff;
+  --page-text-dim: #708499;
+  --page-text-muted: rgba(255, 255, 255, 0.4);
+  --page-border: rgba(255, 255, 255, 0.12);
+  --page-border-hover: rgba(255, 255, 255, 0.25);
+  --phone-frame: #000000;
+  --phone-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 25px 60px -12px rgba(0, 0, 0, 0.7),
+    0 0 40px rgba(42, 171, 238, 0.05);
+  --ghost-border: rgba(255, 255, 255, 0.15);
+  --ghost-bg: rgba(255, 255, 255, 0.02);
+  --ghost-text: rgba(255, 255, 255, 0.35);
+  --tree-header: #4a5568;
+  --tree-content: #5a6a7a;
+  --tree-border: #1a2332;
+  --tree-tx: #3d8b6e;
+  --msg-time: rgba(112, 132, 153, 0.5);
+  --nav-label: rgba(112, 132, 153, 0.5);
+  --nav-hover: rgba(42, 171, 238, 0.08);
+  --nav-active: rgba(42, 171, 238, 0.15);
+  --input-placeholder: rgba(112, 132, 153, 0.4);
+  --send-hover: #ffffff;
+  --header-name: #F5F5F5;
+  --header-status: #B8E4FF;
+  --header-dots: rgba(255, 255, 255, 0.5);
+}
+
+:root.light {
+  --color-tg-blue: #2A8FD4;
+  --color-tg-dark: #F0F2F5;
+  --color-tg-header: #4A9BD9;
+  --color-tg-input: #F0F2F5;
+  --color-tg-bubble-bot: #FFFFFF;
+  --color-tg-bubble-user: #EFFDDE;
+  --color-tg-bg: #E6EBF0;
+  --color-tg-text: #1A1A1A;
+  --color-tg-text-dim: #6B7D8E;
+  --color-tg-btn: #D6E9F8;
+  --color-tg-btn-hover: #C0DDEF;
+  --color-tg-divider: #D4DAE0;
+
+  --page-bg: #D8DEE4;
+  --page-text: #1A1A1A;
+  --page-text-dim: #6B7D8E;
+  --page-text-muted: rgba(0, 0, 0, 0.4);
+  --page-border: rgba(0, 0, 0, 0.12);
+  --page-border-hover: rgba(0, 0, 0, 0.25);
+  --phone-frame: #1A1A1A;
+  --phone-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 25px 60px -12px rgba(0, 0, 0, 0.18),
+    0 0 40px rgba(42, 171, 238, 0.06);
+  --ghost-border: rgba(0, 0, 0, 0.15);
+  --ghost-bg: rgba(0, 0, 0, 0.03);
+  --ghost-text: rgba(0, 0, 0, 0.35);
+  --tree-header: #7A8A9A;
+  --tree-content: #5A6A7A;
+  --tree-border: #CBD5E0;
+  --tree-tx: #2D7A5A;
+  --msg-time: rgba(100, 120, 140, 0.5);
+  --nav-label: rgba(0, 0, 0, 0.4);
+  --nav-hover: rgba(42, 143, 212, 0.08);
+  --nav-active: rgba(42, 143, 212, 0.15);
+  --input-placeholder: rgba(0, 0, 0, 0.3);
+  --send-hover: #1A1A1A;
+  --header-name: #FFFFFF;
+  --header-status: rgba(255, 255, 255, 0.75);
+  --header-dots: rgba(255, 255, 255, 0.5);
+}
+
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-tg-btn) transparent;
@@ -23,7 +94,8 @@
 
 body {
   margin: 0;
-  background: #0a0a0a;
+  background: var(--page-bg);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  transition: background 0.3s ease;
 }

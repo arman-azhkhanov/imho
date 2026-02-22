@@ -116,6 +116,63 @@ export function init(chatId) {
   showMainMenu(c);
 }
 
+export function resetEngine(mainChatId, { onboarding = true } = {}) {
+  // Keep existing EngineCtx to preserve $state reactivity for bound components
+  for (const [id, eng] of _engines) {
+    eng.messages = [];
+  }
+  _spawnedUsers = [];
+  if (!_engines.has(mainChatId)) {
+    _engines.set(mainChatId, new EngineCtx(mainChatId));
+  }
+  const c = ctx(mainChatId);
+  idle(mainChatId);
+  if (onboarding) {
+    startOnboarding(c);
+  } else {
+    showMainMenu(c);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Onboarding — greeting, name input, animated intro
+// ---------------------------------------------------------------------------
+function startOnboarding(c) {
+  _onboardingDone = false;
+  pushBot(c, '👋 Привет! Я — Imho Bot.\nВаш персональный ассистент для управления проектами, лидами и задачами.');
+  setTimeout(() => {
+    pushBot(c, 'Как вас зовут?');
+    transition(c.chatId, 'input', { action: 'onboard-name' });
+  }, 600);
+}
+
+let _onboardingDone = false;
+
+function finishOnboarding(c, name) {
+  if (_onboardingDone) return;
+  _onboardingDone = true;
+
+  const userId = db.currentUser(c.chatId);
+  if (userId) {
+    db.transact([[':db/add', userId, 'db/name', name]]);
+  }
+
+  pushBot(c, `Приятно познакомиться, ${name}! 🤝`);
+
+  const lines = [
+    [600,  '📋 Вот что я умею:'],
+    [400,  '• Управлять задачами и бэклогом\n• Вести воронку лидов\n• Координировать проекты\n• Оценивать стратегические инициативы\n• Контролировать договоры и бухгалтерию'],
+    [500,  'Давайте начнём! 🚀'],
+  ];
+
+  let delay = 200;
+  for (const [pause, text] of lines) {
+    delay += pause;
+    setTimeout(() => pushBot(c, text), delay);
+  }
+  setTimeout(() => showMainMenu(c), delay + 400);
+}
+
 // ---------------------------------------------------------------------------
 // Entry: button click — command dispatcher
 // ---------------------------------------------------------------------------
@@ -230,7 +287,12 @@ function dispatchInput(c, fc, text) {
       break;
     }
     case 'create-lead': {
-      db.transact([{ 'db/entity-type': 'engagement', 'db/name': text, 'engagement/phase': 'lead', 'engagement/source-type': 'telegram', 'engagement/contact-name': text }]);
+      const userId = db.currentUser(c.chatId);
+      const r = db.transact([{ 'db/entity-type': 'engagement', 'db/name': text, 'engagement/phase': 'lead', 'engagement/source-type': 'telegram', 'engagement/contact-name': text }]);
+      const eid = r.tempids[Object.keys(r.tempids)[0]];
+      if (eid && userId) {
+        db.transact([{ 'assignment/party': userId, 'assignment/engagement': eid, 'assignment/raci': 'responsible' }]);
+      }
       pushBot(c, `Лид "${text}" создан.`);
       showMyLeads(c);
       break;
@@ -313,6 +375,12 @@ function dispatchInput(c, fc, text) {
       if (scoreEntity) db.transact([[':db/add', scoreEntity, 'engagement-score/notes', text]]);
       transition(c.chatId, 'scoring-lead', { engId: fc.engId, phase: fc.phase });
       advanceScoring(c, fc.engId, fc.idx, fc.phase);
+      break;
+    }
+    case 'onboard-name': {
+      const trimmed = text.trim();
+      if (!trimmed) { pushBot(c, 'Пожалуйста, введите ваше имя.'); return; }
+      finishOnboarding(c, trimmed);
       break;
     }
   }
@@ -825,7 +893,7 @@ function routeEngagement(c, action, args) {
 }
 
 function showLeadsHub(c) {
-  const unassigned = db.q('[:find (count ?e) . :where [?e "engagement/phase" ?p] [(#{"lead" "knocking" "opportunity"} ?p)] (not-join [?e] [?a "assignment/engagement" ?e])]') || 0;
+  const unassigned = db.q('[:find (count ?e) . :where [?e "engagement/phase" ?p] (or [?e "engagement/phase" "lead"] [?e "engagement/phase" "knocking"] [?e "engagement/phase" "opportunity"]) (not-join [?e] [?a "assignment/engagement" ?e])]') || 0;
   pushBot(c, '📨 Лиды', [
     [{ text: '📋 Мои лиды', cb: 'eng:my' }],
     ...(unassigned > 0 ? [[{ text: `📨 Непринятые (${unassigned})`, cb: 'eng:leads' }]] : []),
@@ -835,7 +903,7 @@ function showLeadsHub(c) {
 }
 
 function showMyLeads(c) {
-  const leads = db.q(`[:find [(pull ?e [":db/id", "db/name", "engagement/phase", "engagement/contact-name"]) ...] :where [?a "assignment/party" ?p] [?p "party/chat-id" ${c.chatId}] [?a "assignment/engagement" ?e] [?e "engagement/phase" ?ph] [(#{"lead" "knocking" "opportunity" "proposal" "negotiation"} ?ph)]]`);
+  const leads = db.q(`[:find [(pull ?e [":db/id", "db/name", "engagement/phase", "engagement/contact-name"]) ...] :where [?a "assignment/party" ?p] [?p "party/chat-id" ${c.chatId}] [?a "assignment/engagement" ?e] [?e "engagement/phase" ?ph] (not [?e "engagement/is-project?" true]) (or [?e "engagement/phase" "lead"] [?e "engagement/phase" "knocking"] [?e "engagement/phase" "opportunity"] [?e "engagement/phase" "proposal"] [?e "engagement/phase" "negotiation"])]`);
   const icons = { lead: '📨', knocking: '🚪', opportunity: '💎', proposal: '📄', negotiation: '🤝' };
   if (!leads?.length) {
     pushBot(c, 'У вас нет активных лидов.', [[{ text: '➕ Новый лид', cb: 'eng:newlead' }], [{ text: '◀️ Лиды', cb: 'eng:hub' }]]);
@@ -921,11 +989,11 @@ function showResumePhaseSelect(c, eid) {
 }
 
 function showPipeline(c) {
-  const all = db.q('[:find [(pull ?e [":db/id", "engagement/phase"]) ...] :where [?e "db/entity-type" "engagement"] [?e "engagement/phase" ?p] [(#{"lead" "knocking" "opportunity" "proposal" "negotiation" "won"} ?p)]]');
+  const all = db.q('[:find [(pull ?e [":db/id", "engagement/phase"]) ...] :where [?e "db/entity-type" "engagement"] [?e "engagement/phase" ?p] (not [?e "engagement/is-project?" true]) (or [?e "engagement/phase" "lead"] [?e "engagement/phase" "knocking"] [?e "engagement/phase" "opportunity"] [?e "engagement/phase" "proposal"] [?e "engagement/phase" "negotiation"] [?e "engagement/phase" "won"] [?e "engagement/phase" "lost"])]');
   const grouped = {};
   (all || []).forEach(e => { const p = e['engagement/phase']; grouped[p] = (grouped[p] || 0) + 1; });
-  const order = ['lead', 'knocking', 'opportunity', 'proposal', 'negotiation', 'won'];
-  const labels = { lead: '📨 Lead', knocking: '🚪 Knocking', opportunity: '💎 Opportunity', proposal: '📄 Proposal', negotiation: '🤝 Negotiation', won: '🏆 Won' };
+  const order = ['lead', 'knocking', 'opportunity', 'proposal', 'negotiation', 'won', 'lost'];
+  const labels = { lead: '📨 Lead', knocking: '🚪 Knocking', opportunity: '💎 Opportunity', proposal: '📄 Proposal', negotiation: '🤝 Negotiation', won: '🏆 Won', lost: '❌ Lost' };
   const total = all?.length || 0;
   const lines = order.map(p => `${labels[p]}: ${grouped[p] || 0}`);
   const btns = order.filter(p => grouped[p] > 0).map(p => [{ text: `${labels[p]} (${grouped[p]})`, cb: `eng:phase:${p}` }]);
@@ -934,7 +1002,7 @@ function showPipeline(c) {
 }
 
 function showUnassignedLeads(c) {
-  const leads = db.q('[:find [(pull ?e [":db/id", "db/name", "engagement/contact-name", "engagement/phase", "engagement/contact-entity"]) ...] :where [?e "db/entity-type" "engagement"] [?e "engagement/phase" ?p] [(#{"lead" "knocking" "opportunity"} ?p)] (not-join [?e] [?a "assignment/engagement" ?e])]');
+  const leads = db.q('[:find [(pull ?e [":db/id", "db/name", "engagement/contact-name", "engagement/phase", "engagement/contact-entity"]) ...] :where [?e "db/entity-type" "engagement"] [?e "engagement/phase" ?p] (or [?e "engagement/phase" "lead"] [?e "engagement/phase" "knocking"] [?e "engagement/phase" "opportunity"]) (not-join [?e] [?a "assignment/engagement" ?e])]');
   if (!leads?.length) {
     pushBot(c, '📨 Нет непринятых лидов.', [[{ text: '◀️ Лиды', cb: 'eng:hub' }]]);
     return;
@@ -1457,7 +1525,8 @@ function editFinancialField(c, action, eid) {
 // UTILITY HELPERS
 // ======================================================================
 function refId(ref) {
-  return typeof ref === 'object' ? ref[':db/id'] : ref;
+  if (typeof ref !== 'object') return ref;
+  return ref[':db/id'] ?? ref['id'] ?? ref;
 }
 
 function editField(c, id, attr, label, returnTo) {
@@ -1511,11 +1580,11 @@ const FLOW_QUERIES = {
     return (tasks || []).map(t => ({ id: t[':db/id'], label: t['db/name'] || '?' }));
   },
   'active-parties': (c) => {
-    const parties = db.q('[:find [(pull ?p [":db/id", "db/name"]) ...] :where [?p "party/type" "internal"] [?p "party/chat-id" _] (not [?p "party/terminated?" true])]');
+    const parties = db.q(`[:find [(pull ?p [":db/id", "db/name"]) ...] :where [?p "party/type" "internal"] [?p "party/chat-id" _] (not [?p "party/terminated?" true]) (not [?p "party/chat-id" ${c.chatId}])]`);
     return (parties || []).map(p => ({ id: p[':db/id'], label: p['db/name'] || '?' }));
   },
   'my-active-leads': (c) => {
-    const leads = db.q(`[:find [(pull ?e [":db/id", "db/name", "engagement/contact-name"]) ...] :where [?a "assignment/party" ?p] [?p "party/chat-id" ${c.chatId}] [?a "assignment/engagement" ?e] [?e "engagement/phase" ?ph] [(#{"lead" "knocking" "opportunity" "proposal" "negotiation"} ?ph)]]`);
+    const leads = db.q(`[:find [(pull ?e [":db/id", "db/name", "engagement/contact-name"]) ...] :where [?a "assignment/party" ?p] [?p "party/chat-id" ${c.chatId}] [?a "assignment/engagement" ?e] [?e "engagement/phase" ?ph] (not [?e "engagement/is-project?" true]) (or [?e "engagement/phase" "lead"] [?e "engagement/phase" "knocking"] [?e "engagement/phase" "opportunity"] [?e "engagement/phase" "proposal"] [?e "engagement/phase" "negotiation"])]`);
     return (leads || []).map(l => ({ id: l[':db/id'], label: l['engagement/contact-name'] || l['db/name'] || '?' }));
   },
   'project-team-or-all': (c) => {
@@ -1725,6 +1794,9 @@ function routeScoreMode(c, action, rest) {
   if (!phase) return;
   const criteria = getCriteriaForPhase(phase);
 
+  // Store mode in FSM so advanceScoring knows how to proceed
+  transition(c.chatId, 'scoring-lead', { engId, phase, mode: action });
+
   if (action === 'seq') {
     const scores = getExistingScores(engId, phase);
     const answeredCIds = new Set(scores.map(s => refId(s['engagement-score/criterion'])));
@@ -1821,6 +1893,17 @@ function routeScoreQuestion(c, action, rest) {
 }
 
 function advanceScoring(c, engId, currentIdx, phase) {
+  const { ctx: fc } = fsmGet(c.chatId);
+  const mode = fc.mode || 'seq';
+
+  // In selective mode, return to the question list after each answer
+  if (mode === 'sel') {
+    transition(c.chatId, 'scoring-lead', { engId, phase, mode });
+    showScoringList(c, engId, phase);
+    return;
+  }
+
+  // Sequential mode: advance to next unanswered question
   const criteria = getCriteriaForPhase(phase);
   const scores = getExistingScores(engId, phase);
   const answeredCIds = new Set(scores.map(s => refId(s['engagement-score/criterion'])));
@@ -1839,7 +1922,7 @@ function advanceScoring(c, engId, currentIdx, phase) {
     idle(c.chatId);
     showScoringResult(c, engId, phase);
   } else {
-    transition(c.chatId, 'scoring-lead', { engId, phase });
+    transition(c.chatId, 'scoring-lead', { engId, phase, mode });
     showLeadScoringQuestion(c, engId, criteria[nextIdx], nextIdx, criteria.length);
   }
 }

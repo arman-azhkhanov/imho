@@ -44,6 +44,7 @@
     padding: 0.45rem 0.65rem;
     border-radius: 0.75rem;
     color: var(--color-tg-text);
+    transition: background 0.3s ease, color 0.3s ease;
   }
 
   .msg-bot {
@@ -68,7 +69,7 @@
     margin-top: 2px;
     margin-bottom: -2px;
     font-size: 10px;
-    color: rgba(112, 132, 153, 0.5);
+    color: var(--msg-time);
     line-height: 1;
   }
 
