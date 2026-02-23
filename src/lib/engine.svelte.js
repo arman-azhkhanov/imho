@@ -615,7 +615,7 @@ function showProjectCard(c, eid) {
   const initRef = e?.['engagement/initiative'];
   let initName = '—';
   if (initRef) {
-    const initId = typeof initRef === 'object' ? initRef[':db/id'] : initRef;
+    const initId = refId(initRef);
     const init = db.pull('["db/name"]', initId);
     initName = init?.['db/name'] || '—';
   }
@@ -691,7 +691,7 @@ function routeMilestones(c, action, args) {
       const done = ms?.['wbs/completed?'];
       db.transact([[':db/add', id, 'wbs/completed?', !done]]);
       const engRef = ms?.['wbs/engagement'];
-      const engId = typeof engRef === 'object' ? engRef[':db/id'] : engRef;
+      const engId = refId(engRef);
       showMilestones(c, engId);
       return;
   }
@@ -744,7 +744,7 @@ function routeTeam(c, action, args) {
       const eid = parseInt(args[1]);
       const a = db.pull('["assignment/party", "assignment/raci"]', aid);
       const pRef = a?.['assignment/party'];
-      const pid = typeof pRef === 'object' ? pRef[':db/id'] : pRef;
+      const pid = refId(pRef);
       const pName = db.pull('["db/name"]', pid)?.['db/name'] || '?';
       pushBot(c, `Роль для ${pName}:`, [
         [{ text: 'R — Responsible', cb: `tmember:raci:responsible:${aid}:${eid}` }],
@@ -783,7 +783,7 @@ function showTeam(c, eid) {
 
   const lines = (assignments || []).map(a => {
     const pRef = a['assignment/party'];
-    const pid = typeof pRef === 'object' ? pRef[':db/id'] : pRef;
+    const pid = refId(pRef);
     const pName = db.pull('["db/name"]', pid)?.['db/name'] || '?';
     const raci = raciLabels[a['assignment/raci']] || '?';
     return `• ${pName} [${raci}]`;
@@ -791,7 +791,7 @@ function showTeam(c, eid) {
 
   const btns = (assignments || []).slice(0, 8).map(a => {
     const pRef = a['assignment/party'];
-    const pid = typeof pRef === 'object' ? pRef[':db/id'] : pRef;
+    const pid = refId(pRef);
     const pName = db.pull('["db/name"]', pid)?.['db/name'] || '?';
     const raci = raciLabels[a['assignment/raci']] || '?';
     return [{ text: `${pName} [${raci}]`, cb: `tmember:edit:${a[':db/id']}:${eid}` }];
@@ -1042,7 +1042,7 @@ function showInitiativesList(c) {
     const answered = s?.length || 0;
     const weighted = (s || []).reduce((sum, sc) => {
       const cRef = sc['initiative-score/criterion'];
-      const cid = typeof cRef === 'object' ? cRef[':db/id'] : cRef;
+      const cid = refId(cRef);
       const crit = db.pull('["initiative-criterion/weight"]', cid);
       return sum + (sc['initiative-score/value'] || 0) * (crit?.['initiative-criterion/weight'] || 1);
     }, 0);
@@ -1078,7 +1078,7 @@ function showInitiativeCard(c, initId) {
   const answered = scoreEntities?.length || 0;
   const weighted = (scoreEntities || []).reduce((sum, sc) => {
     const cRef = sc['initiative-score/criterion'];
-    const cid = typeof cRef === 'object' ? cRef[':db/id'] : cRef;
+    const cid = refId(cRef);
     const crit = db.pull('["initiative-criterion/weight"]', cid);
     return sum + (sc['initiative-score/value'] || 0) * (crit?.['initiative-criterion/weight'] || 1);
   }, 0);
@@ -1160,7 +1160,7 @@ function routeInitiativeScore(c, parts) {
     const maxPossible = criteria.reduce((sum, cr) => sum + 3 * (cr['initiative-criterion/weight'] || 1), 0);
     const weighted = (allScores || []).reduce((sum, sc) => {
       const cRef = sc['initiative-score/criterion'];
-      const cid = typeof cRef === 'object' ? cRef[':db/id'] : cRef;
+      const cid = refId(cRef);
       const cr = criteria.find(x => x[':db/id'] === cid);
       return sum + (sc['initiative-score/value'] || 0) * (cr?.['initiative-criterion/weight'] || 1);
     }, 0);
@@ -1268,7 +1268,7 @@ function showContractList(c, eid) {
 function showContractCard(c, cid) {
   const ct = db.pull('["*"]', cid);
   const eRef = ct?.['contract/engagement'];
-  const eid = typeof eRef === 'object' ? eRef[':db/id'] : eRef;
+  const eid = refId(eRef);
   const eName = eid ? db.pull('["db/name"]', eid)?.['db/name'] : '?';
   const statusIcon = { draft: '📝', 'in-review': '🔄', approved: '✅', signed: '✍️', cancelled: '❌' };
   const statusLabel = { draft: 'Черновик', 'in-review': 'На согласовании', approved: 'Утверждён', signed: 'Подписан', cancelled: 'Отменён' };
