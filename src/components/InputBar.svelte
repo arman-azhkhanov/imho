@@ -118,7 +118,7 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.45rem 0.75rem;
+    padding: 0.45rem 0.6rem 0.45rem 1rem;
     background: var(--color-tg-input);
     flex-shrink: 0;
     transition: background 0.3s ease;
@@ -138,13 +138,15 @@
 
   .input-field {
     flex: 1;
-    background: transparent;
+    background: var(--input-field-bg);
     color: var(--color-tg-text);
     font-size: 14px;
     outline: none;
-    border: none;
+    border: 1px solid var(--input-field-border);
+    border-radius: 1.25rem;
+    padding: 0.4rem 0.85rem;
     min-width: 0;
-    transition: color 0.3s ease;
+    transition: color 0.3s ease, background 0.3s ease, border-color 0.3s ease;
   }
 
   .input-field::placeholder {
