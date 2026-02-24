@@ -308,7 +308,7 @@
         </div>
         <div class="form-field">
           <label for="f-notes">Комментарий <span class="field-opt">(необязательно)</span></label>
-          <input type="text" id="f-notes" name="notes" placeholder="Дополнительные пожелания" maxlength="300" />
+          <input type="text" id="f-notes" name="notes" value="Telegram bot" placeholder="Дополнительные пожелания" maxlength="300" />
         </div>
         <!-- Honeypot -->
         <input type="text" name="confirmation" style="position:absolute;left:-5000px;width:1px;height:1px;opacity:0" autocomplete="off" tabindex="-1" aria-hidden="true" />
